@@ -7,26 +7,26 @@ def router():
 
 def test_make_route(router):
     path = "/a/b/c/"
-    h = router.make_route(path)
-    assert h == { "a": { "b": { "c": { "GET": None } } } }
+    r = router.make_route(path)
+    assert r == { "a": { "b": { "c": { "GET": None } } } }
 
 def test_make_route_with_args(router):
     path = "/a/b/:id/c"
-    h = router.make_route(path)
-    assert h == { "a": { "b": { ":arg:": { "c": {"GET": None } } } } }
+    r = router.make_route(path)
+    assert r == { "a": { "b": { ":arg:": { "c": {"GET": None } } } } }
 
 def test_make_route_with_method(router):
     path = "/a/b/:id/c"
-    h = router.make_route(path, method="POST")
-    assert h == { "a": { "b": { ":arg:": { "c": {"POST": None } } } } }
+    r = router.make_route(path, method="POST")
+    assert r == { "a": { "b": { ":arg:": { "c": {"POST": None } } } } }
 
 def test_make_route_with_handler(router):
     def handler():
         return "hello"
 
     path = "/a/b/:id/c"
-    h = router.make_route(path, method="GET", handler=handler)
-    assert h == { "a": { "b": { ":arg:": { "c": {"GET": handler } } } } }
+    r = router.make_route(path, method="GET", handler=handler)
+    assert r == { "a": { "b": { ":arg:": { "c": {"GET": handler } } } } }
 
 
 """
