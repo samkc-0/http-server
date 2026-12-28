@@ -1,6 +1,5 @@
 import pytest
 from main import Router
-from functools import partial
 
 @pytest.fixture
 def router():
