@@ -126,27 +126,31 @@ class Router:
     def __init__(self):
         self.routes = {}
 
-    def route(self, path, method="GET"):
-        splitpath = [
-            x for x in path.split("/")
-            if len(x) and not x.startswith(":")
-        ]
-        current = self.routes
-        for x in splitpath:
-            if current[x] is None:
-                current[x] = {}
-            current = current[x]
-        def decorator(handler):
-            handler = partial(handler, *pathargs)
-            self.routes.setdefault(path, {})[method] = handler
-            return handler
-        return decorator
+    def make_route(self, path, method="GET", routes=None, handler=None):
+        if routes is None:
+            routes = self.routes
+        head = routes
+
+        for x in path.split("/"):
+            if len(x) == 0:
+                continue
+
+            k = x if not x.startswith(":") else ":arg:"
+
+            if k not in routes:
+                routes[k] = {}
+            routes = routes[k]
+
+        routes[method] = handler
+        return head
 
     def parse(self, path, method):
         args = []
         path = [x for x in path.split("/") if len(x)]
         current = self.routes
         for p in path:
+            # can you find a path? math it
+            # if not, use it as an arg
             if p[0] == ":":
                 args.append(p)
             else:
@@ -209,7 +213,7 @@ def handle_connection(key, mask):
         return selectors.EVENT_READ
 
 
-
+"""
 @router.route("/echo/:text")
 def echo(text, request, response):
     _, _, text = request.path.split("/")
@@ -251,3 +255,4 @@ def read_file(request, response):
 
 if __name__ == "__main__":
     main()
+"""

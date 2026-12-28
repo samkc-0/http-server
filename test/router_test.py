@@ -1,46 +1,32 @@
 import pytest
-# from main import route, routes
-# from main import Request, Response, Router
+from main import Router
+from functools import partial
 
-def make_path(path, method="GET", routes=None, handler=None):
-    if routes is None:
-        routes = {}
-    head = routes
+@pytest.fixture
+def router():
+    return Router()
 
-    for x in path.split("/"):
-        if len(x) == 0:
-            continue
-
-        k = x if not x.startswith(":") else ":arg:"
-
-        if k not in routes:
-            routes[k] = {}
-        routes = routes[k]
-
-    routes[method] = handler
-    return head
-
-def test_make_path():
-    s = "/a/b/c/"
-    h = make_path(s)
+def test_make_route(router):
+    path = "/a/b/c/"
+    h = router.make_route(path)
     assert h == { "a": { "b": { "c": { "GET": None } } } }
 
-def test_make_path_with_args():
-    s = "/a/b/:id/c"
-    h = make_path(s)
+def test_make_route_with_args(router):
+    path = "/a/b/:id/c"
+    h = router.make_route(path)
     assert h == { "a": { "b": { ":arg:": { "c": {"GET": None } } } } }
 
-def test_make_path_with_method():
-    s = "/a/b/:id/c"
-    h = make_path(s, method="POST")
+def test_make_route_with_method(router):
+    path = "/a/b/:id/c"
+    h = router.make_route(path, method="POST")
     assert h == { "a": { "b": { ":arg:": { "c": {"POST": None } } } } }
 
-def test_make_path_with_handler():
+def test_make_route_with_handler(router):
     def handler():
         return "hello"
 
-    s = "/a/b/:id/c"
-    h = make_path(s, method="GET", handler=handler)
+    path = "/a/b/:id/c"
+    h = router.make_route(path, method="GET", handler=handler)
     assert h == { "a": { "b": { ":arg:": { "c": {"GET": handler } } } } }
 
 
