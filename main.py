@@ -4,6 +4,7 @@ import types
 import selectors
 from argparse import ArgumentParser
 from pathlib import Path
+from functools import partial
 
 CHUNK_SIZE = 4096
 
@@ -121,7 +122,42 @@ def main():
                     selector.unregister(key.fileobj)
                     key.fileobj.close()
 
-routes = dict()
+class Router:
+    def __init__(self):
+        self.routes = {}
+
+    def route(self, path, method="GET"):
+        splitpath = [
+            x for x in path.split("/")
+            if len(x) and not x.startswith(":")
+        ]
+        current = self.routes
+        for x in splitpath:
+            if current[x] is None:
+                current[x] = {}
+            current = current[x]
+        def decorator(handler):
+            handler = partial(handler, *pathargs)
+            self.routes.setdefault(path, {})[method] = handler
+            return handler
+        return decorator
+
+    def parse(self, path, method):
+        args = []
+        path = [x for x in path.split("/") if len(x)]
+        current = self.routes
+        for p in path:
+            if p[0] == ":":
+                args.append(p)
+            else:
+                current = current.get(p, None)
+                if current == None:
+                    raise ValueException(f"Bad path: {path}")
+        return partial(current, args)
+
+
+
+router = Router()
 
 def handle_connection(key, mask):
     connection = key.fileobj
@@ -141,7 +177,19 @@ def handle_connection(key, mask):
         if request.path == "/":
             response.status_line = OK
 
-        routes[path][method](request, response)
+
+        pathargs: list[str] = []
+        path = "/".split(request.path)
+        callback = None
+        for x in path:
+            if current.is_patharg:
+                pathargs.append(x)
+            else:
+                current = current.paths.get(x, {})
+            current = routes[x]
+
+
+        router.parse(request.path)(request, response)
         state.send_buffer.extend(str(response).encode("ascii"))
 
         return selectors.EVENT_WRITE
@@ -162,22 +210,15 @@ def handle_connection(key, mask):
 
 
 
-def route(path, method="GET"):
-    def decorator(handler):
-        routes.setdefault(path, {})[method] = handler
-        return handler
-    return decorator
-
-
-@route("/echo/:text")
-def echo(request, response):
+@router.route("/echo/:text")
+def echo(text, request, response):
     _, _, text = request.path.split("/")
     response.status_line = OK
     response.header("Content-Type", "text/plain")
     response.header("Content-Length", str(len(text)))
     response.body = text
 
-@route("/user-agent")
+@router.route("/user-agent")
 def user_agent(request, response):
     response.status_line = OK
     user_agent = request.headers.get("User-Agent", "")
@@ -185,7 +226,7 @@ def user_agent(request, response):
     response.header("Content-Length", str(len(user_agent)))
     response.body = user_agent
 
-@route("/files/:filename", method="POST")
+@router.route("/files/:filename", method="POST")
 def write_file(request, response):
     _, _, filename = request.path.split("/")
     filepath = directory / filename
@@ -193,7 +234,7 @@ def write_file(request, response):
         f.write(request.body)
     response.status_line = CREATED
 
-@route("/files/:filename", method="GET")
+@router.route("/files/:filename", method="GET")
 def read_file(request, response):
     _, _, filename = request.path.split("/")
     filepath = directory / filename
