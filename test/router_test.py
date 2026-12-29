@@ -28,6 +28,15 @@ def test_make_route_with_handler(router):
     r = router.make_route(path, method="GET", handler=handler)
     assert r == { "a": { "b": { ":arg:": { "c": {"GET": handler } } } } }
 
+def test_index(router):
+    path = "/"
+    r = router.make_route(path)
+    assert r == { "GET": None }
+
+def test_get_as_path(router):
+    r = router.make_route("/")
+    r = router.make_route("/get", routes=r)
+    assert r == { "get": { "GET": None }, "GET": None }
 
 """
 def test_simple_route():
